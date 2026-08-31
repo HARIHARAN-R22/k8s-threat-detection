@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: detector
+  namespace: default
+  labels:
+    app: detector
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: detector
+  template:
+    metadata:
+      labels:
+        app: detector
+    spec:
+      serviceAccountName: detector
+      containers:
+        - name: detector
+          image: detector:local   # built locally and loaded via `kind load docker-image`
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: AUDIT_LOG_PATH
+              value: /var/log/detector/audit.jsonl
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: detector
+  namespace: default
+spec:
+  selector:
+    app: detector
+  ports:
+    - port: 8080
+      targetPort: 8080

@@ -8,13 +8,17 @@
 driver:
   kind: modern_ebpf
 
+
 # Send alerts somewhere we can consume programmatically instead of only stdout.
-# falcosidekick fans alerts out to many possible sinks; we point it at our
-# own webhook (the detector service we build in Week 3).
+# falcosidekick fans alerts out to many possible sinks; we point its generic
+# webhook output at our own detector service (Week 3), which decides on and
+# executes remediation actions.
 falcosidekick:
   enabled: true
   config:
     debug: true
+    webhook:
+      address: "http://detector.default.svc.cluster.local:8080/webhook"
   webui:
     enabled: true
 
