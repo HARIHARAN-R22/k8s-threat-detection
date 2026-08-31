@@ -1,0 +1,30 @@
+# Falco Helm values tuned for a local kind cluster.
+#
+# We use the modern eBPF probe instead of the kernel-module driver because
+# kind nodes are containers sharing the host kernel — loading a kernel module
+# inside them is unreliable. The eBPF probe attaches to the host kernel
+# directly and works cleanly in this nested setup.
+
+driver:
+  kind: modern_ebpf
+
+# Send alerts somewhere we can consume programmatically instead of only stdout.
+# falcosidekick fans alerts out to many possible sinks; we point it at our
+# own webhook (the detector service we build in Week 3).
+falcosidekick:
+  enabled: true
+  config:
+    debug: true
+  webui:
+    enabled: true
+
+# Keep resource usage light for a laptop-hosted cluster.
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    cpu: 500m
+    memory: 1024Mi
+
+tty: true
