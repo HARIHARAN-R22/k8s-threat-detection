@@ -17,7 +17,7 @@ jobs:
         run: docker build -t detector:ci ./detector
 
       - name: Run Trivy vulnerability scan
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: detector:ci
           format: table
@@ -41,9 +41,9 @@ jobs:
 
       - name: Install conftest
         run: |
-          curl -L https://github.com/open-policy-agent/conftest/releases/latest/download/conftest_Linux_x86_64.tar.gz -o conftest.tar.gz
+          curl -L https://github.com/open-policy-agent/conftest/releases/download/v0.67.1/conftest_0.67.1_Linux_x86_64.tar.gz -o conftest.tar.gz
           tar xzf conftest.tar.gz
           sudo mv conftest /usr/local/bin
-
+          conftest --version
       - name: Validate manifests against OPA policies
         run: conftest test --policy policies/ detector/k8s/*.yaml
