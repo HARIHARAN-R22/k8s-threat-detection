@@ -1,60 +1,52 @@
-# Kubernetes Runtime Threat Detection & Auto-Remediation Platform
+# Conftest
 
-A local-first, fully open-source runtime security platform for Kubernetes:
-Falco detects suspicious syscall behavior at runtime, a Python service
-automatically remediates the offending workload (kill/isolate/scale-to-zero),
-and OPA/Gatekeeper policies plus a Trivy-gated CI pipeline stop insecure
-manifests and images from ever reaching the cluster.
+[![Go Report Card](https://goreportcard.com/badge/open-policy-agent/opa)](https://goreportcard.com/report/open-policy-agent/conftest) [![Netlify](https://api.netlify.com/api/v1/badges/2d928746-3380-4123-b0eb-1fd74ba390db/deploy-status)](https://app.netlify.com/sites/vibrant-villani-65041c/deploys)
 
-Runs entirely on a local [`kind`](https://kind.sigs.k8s.io/) (Kubernetes-in-Docker)
-cluster — no cloud account or billing required. The Terraform module can be
-retargeted at a real cloud provider (e.g. AWS EKS) later with minimal changes,
-since everything downstream (Falco, OPA, the remediation service, the
-dashboard) is plain Kubernetes and doesn't care where the cluster runs.
+Conftest helps you write tests against structured configuration data. Using Conftest you can
+write tests for your Kubernetes configuration, Tekton pipeline definitions, Terraform code,
+Serverless configs or any other config files.
 
-## Architecture
+Conftest uses the Rego language from [Open Policy Agent](https://www.openpolicyagent.org/) for writing
+the assertions. You can read more about Rego in the [Policy Language](https://www.openpolicyagent.org/docs/policy-language)
+section in the Open Policy Agent documentation.
 
-```
-/infra        Terraform: provisions the kind cluster
-/detector     Python service: receives Falco alerts, takes remediation action
-/policies     OPA/Gatekeeper constraint templates + constraints
-/dashboard    Flask API + React frontend: live alerts & remediation history
-/.github/workflows   CI: Trivy image scan + OPA policy checks on every PR
-```
+Here's a quick example. Save the following as `policy/deployment.rego`:
 
-## Prerequisites
+```rego
+package main
 
-- Docker
-- kubectl
-- [kind](https://kind.sigs.k8s.io/)
-- Terraform >= 1.5
-- Helm
-- Trivy
+deny contains msg if {
+  input.kind == "Deployment"
+  not input.spec.template.spec.securityContext.runAsNonRoot
 
-## Reproduce
+  msg := "Containers must not run as root"
+}
 
-```bash
-cd infra
-terraform init
-terraform apply
+deny contains msg if {
+  input.kind == "Deployment"
+  not input.spec.selector.matchLabels.app
 
-# point kubectl at the new cluster
-export KUBECONFIG=$(terraform output -raw kubeconfig_path)
-kubectl get nodes
+  msg := "Containers must provide app label for pod selectors"
+}
 ```
 
-To tear the cluster down:
+Assuming you have a Kubernetes deployment in `deployment.yaml` you can run Conftest like so:
 
-```bash
-cd infra
-terraform destroy
+```console
+$ conftest test deployment.yaml
+FAIL - deployment.yaml - Containers must not run as root
+FAIL - deployment.yaml - Containers must provide app label for pod selectors
+
+2 tests, 0 passed, 0 warnings, 2 failures, 0 exceptions
 ```
 
-## Status
+Conftest isn't specific to Kubernetes. It will happily let you write tests for any configuration files in a variety of different formats. See the [documentation](https://www.conftest.dev/) for [installation instructions](https://www.conftest.dev/install/) and
+more details about the features.
 
-- [x] Week 1 — Terraform-provisioned local cluster
-- [ ] Week 2 — Falco runtime detection layer
-- [ ] Week 3 — Detection → auto-remediation service
-- [ ] Week 4 — Policy-as-code & CI/CD hardening
-- [ ] Week 5 — Dashboard
-- [ ] Week 6 — Polish, docs, demo video, open-source PR
+## Want to contribute to Conftest?
+
+* See [DEVELOPMENT.md](DEVELOPMENT.md) to build and test Conftest itself.
+* See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
+For discussions and questions join us on the [Open Policy Agent Slack](https://slack.openpolicyagent.org/)
+in the `#opa-conftest` channel.

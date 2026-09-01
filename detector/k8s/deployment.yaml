@@ -20,6 +20,12 @@ spec:
         - name: detector
           image: detector:local   # built locally and loaded via `kind load docker-image`
           imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsNonRoot: true
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
           ports:
             - containerPort: 8080
           env:

@@ -1,0 +1,49 @@
+name: CI - Image Scan & Policy Checks
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  trivy-scan:
+    name: Trivy image scan (detector)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build detector image
+        run: docker build -t detector:ci ./detector
+
+      - name: Run Trivy vulnerability scan
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: detector:ci
+          format: table
+          exit-code: "1"          # fail the build if severity threshold is hit
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true    # don't fail on CVEs with no available fix yet
+
+      - name: Upload Trivy results as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-results
+          path: trivy-results.txt
+        continue-on-error: true
+
+  opa-policy-check:
+    name: OPA/Gatekeeper policy validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install conftest
+        run: |
+          curl -L https://github.com/open-policy-agent/conftest/releases/latest/download/conftest_Linux_x86_64.tar.gz -o conftest.tar.gz
+          tar xzf conftest.tar.gz
+          sudo mv conftest /usr/local/bin
+
+      - name: Validate manifests against OPA policies
+        run: conftest test --policy policies/ detector/k8s/*.yaml
