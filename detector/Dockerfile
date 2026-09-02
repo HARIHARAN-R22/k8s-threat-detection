@@ -7,6 +7,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+RUN useradd --create-home --uid 1000 --shell /bin/false appuser \
+    && mkdir -p /var/log/detector \
+    && chown -R appuser:appuser /var/log/detector /app
+USER 1000
+
 EXPOSE 8080
 
 CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "app:app"]

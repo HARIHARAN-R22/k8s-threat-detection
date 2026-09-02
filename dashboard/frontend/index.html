@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Threat Detection Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0F1720;
+    --surface: #16212C;
+    --border: #253544;
+    --text: #E6EDF3;
+    --text-muted: #8B98A5;
+    --critical: #E5484D;
+    --warning: #F5A524;
+    --notice: #4C9FE8;
+    --success: #3FB27F;
+    --font-ui: 'IBM Plex Sans', sans-serif;
+    --font-data: 'IBM Plex Mono', monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { max-width: 980px; margin: 0 auto; padding: 32px 24px 64px; }
+
+  .topbar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+  .topbar h1 { font-size: 18px; font-weight: 600; margin: 0; }
+  .topbar .cluster {
+    font-family: var(--font-data);
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .dot {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+    margin-right: 6px;
+  }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-bottom: 28px; }
+  .stat { background: var(--surface); padding: 18px 20px; }
+  .stat .label { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+  .stat .value { font-family: var(--font-data); font-size: 26px; font-weight: 500; }
+  .stat .value.small { font-size: 15px; word-break: break-word; }
+
+  .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .tab { background: none; border: none; color: var(--text-muted); font-family: var(--font-ui); font-size: 14px; padding: 10px 2px; cursor: pointer; border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--text); border-bottom-color: var(--notice); }
+
+  table { width: 100%; border-collapse: collapse; font-family: var(--font-data); font-size: 13px; }
+  thead th { text-align: left; font-family: var(--font-ui); font-weight: 500; color: var(--text-muted); font-size: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  .sev-cell { position: relative; padding-left: 16px !important; }
+  .sev-cell::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  }
+  .sev-Critical::before { background: var(--critical); }
+  .sev-Warning::before { background: var(--warning); }
+  .sev-Notice::before { background: var(--notice); }
+  .sev-unknown::before { background: var(--text-muted); }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; }
+  .badge-kill_pod, .badge-isolate_network, .badge-scale_to_zero { background: rgba(63,178,127,0.15); color: var(--success); }
+  .badge-log_only { background: rgba(139,152,165,0.15); color: var(--text-muted); }
+
+  .empty { color: var(--text-muted); padding: 32px 12px; text-align: center; font-size: 14px; }
+  .footnote { color: var(--text-muted); font-size: 12px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script>
+const e = React.createElement;
+const { useState, useEffect } = React;
+
+function useFetch(url, intervalMs) {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => fetch(url).then(r => r.json()).then(d => { if (!cancelled) setData(d); }).catch(() => {});
+    load();
+    const id = intervalMs ? setInterval(load, intervalMs) : null;
+    return () => { cancelled = true; if (id) clearInterval(id); };
+  }, [url]);
+  return data;
+}
+
+function Stat({ label, value, small }) {
+  return e('div', { className: 'stat' },
+    e('div', { className: 'label' }, label),
+    e('div', { className: 'value' + (small ? ' small' : '') }, value)
+  );
+}
+
+function AlertsTable({ rows, filterRemediated }) {
+  const filtered = filterRemediated
+    ? rows.filter(r => r.action && r.action !== 'log_only')
+    : rows;
+
+  if (!filtered.length) {
+    return e('div', { className: 'empty' }, 'No entries yet - trigger a test attack to see it appear here.');
+  }
+
+  return e('table', null,
+    e('thead', null,
+      e('tr', null,
+        e('th', null, 'Time'),
+        e('th', null, 'Rule'),
+        e('th', null, 'Pod'),
+        e('th', null, 'Namespace'),
+        e('th', null, 'Action')
+      )
+    ),
+    e('tbody', null,
+      filtered.map((r, i) => {
+        const sev = r.priority || 'unknown';
+        const time = r.timestamp ? new Date(r.timestamp).toLocaleTimeString() : '-';
+        return e('tr', { key: i },
+          e('td', { className: 'sev-cell sev-' + sev }, time),
+          e('td', null, r.rule || '-'),
+          e('td', null, r.pod || '-'),
+          e('td', null, r.namespace || '-'),
+          e('td', null,
+            e('span', { className: 'badge badge-' + (r.action || 'log_only') }, r.action || 'log_only')
+          )
+        );
+      })
+    )
+  );
+}
+
+function App() {
+  const [tab, setTab] = useState('alerts');
+  const summary = useFetch('/api/summary', 5000);
+  const alerts = useFetch('/api/alerts', 5000);
+
+  return e('div', { className: 'app' },
+    e('div', { className: 'topbar' },
+      e('h1', null, 'Threat detection console'),
+      e('div', { className: 'cluster' }, e('span', { className: 'dot' }), 'kind / threat-detection')
+    ),
+    e('div', { className: 'stats' },
+      e(Stat, { label: 'Total alerts', value: summary ? summary.total_alerts : '-' }),
+      e(Stat, { label: 'Remediations taken', value: summary ? summary.remediations_taken : '-' }),
+      e(Stat, { label: 'Top rule', value: summary ? summary.top_rule : '-', small: true })
+    ),
+    e('div', { className: 'tabs' },
+      e('button', { className: 'tab' + (tab === 'alerts' ? ' active' : ''), onClick: () => setTab('alerts') }, 'Alerts feed'),
+      e('button', { className: 'tab' + (tab === 'remediation' ? ' active' : ''), onClick: () => setTab('remediation') }, 'Remediation history')
+    ),
+    alerts
+      ? e(AlertsTable, { rows: alerts, filterRemediated: tab === 'remediation' })
+      : e('div', { className: 'empty' }, 'Loading...'),
+    e('div', { className: 'footnote' }, "Refreshes every 5s from the detector's audit trail.")
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(e(App));
+</script>
+</body>
+</html>
