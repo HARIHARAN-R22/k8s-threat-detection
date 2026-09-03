@@ -27,7 +27,7 @@ rule, a security service that nearly isolated itself, Kubernetes' strict
 requirements around `runAsNonRoot`, a JS tooling gotcha. Those are
 documented in [`docs/`](docs/) rather than glossed over, because finding and
 fixing them was most of the actual engineering.
-![Architecture](docs/architecture-drawio.png)
+
 
 ## Architecture
 
@@ -42,6 +42,8 @@ fixing them was most of the actual engineering.
 /.github/workflows   CI: Trivy image scan + OPA policy check on every push
 /docs         Per-week findings, architecture diagram
 ```
+
+![Architecture](docs/architecture-drawio.png)
 
 **Detection → remediation loop:** Falco (DaemonSet, eBPF probe) watches
 syscalls on every node → alerts route through `falcosidekick` → the detector
