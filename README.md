@@ -11,6 +11,8 @@ Runs entirely on a local [`kind`](https://kind.sigs.k8s.io/)
 (Kubernetes-in-Docker) cluster — no cloud account, no billing, zero cost.
 Every layer is provisioned as code and reproducible from a clean checkout.
 
+![Architecture](docs/architecture-drawio.png)
+
 
 ## Why this exists
 
@@ -25,6 +27,7 @@ rule, a security service that nearly isolated itself, Kubernetes' strict
 requirements around `runAsNonRoot`, a JS tooling gotcha. Those are
 documented in [`docs/`](docs/) rather than glossed over, because finding and
 fixing them was most of the actual engineering.
+![Architecture](docs/architecture-drawio.png)
 
 ## Architecture
 
