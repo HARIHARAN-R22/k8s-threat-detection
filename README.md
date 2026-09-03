@@ -25,6 +25,8 @@ rule, a security service that nearly isolated itself, Kubernetes' strict
 requirements around `runAsNonRoot`, a JS tooling gotcha. Those are
 documented in [`docs/`](docs/) rather than glossed over, because finding and
 fixing them was most of the actual engineering.
+<img width="1502" height="801" alt="image" src="https://github.com/user-attachments/assets/5050e0fb-e3c2-4c13-a793-75320facd397" />
+
 
 ## Architecture
 
