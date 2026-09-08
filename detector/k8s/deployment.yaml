@@ -18,7 +18,7 @@ spec:
       serviceAccountName: detector
       containers:
         - name: detector
-          image: hr2005/k8s-threat-detector:latest
+          image: hr2005/k8s-threat-detector:v1.0.0
           imagePullPolicy: Always
           securityContext:
             runAsNonRoot: true
