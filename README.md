@@ -11,7 +11,7 @@ Runs entirely on a local [`kind`](https://kind.sigs.k8s.io/)
 (Kubernetes-in-Docker) cluster — no cloud account, no billing, zero cost.
 Every layer is provisioned as code and reproducible from a clean checkout.
 
-![Architecture](docs/architecture-drawio.png)
+
 
 
 ## Why this exists
@@ -43,7 +43,7 @@ fixing them was most of the actual engineering.
 /.github/workflows   CI: Trivy image scan + OPA policy check on every push
 /docs         Per-week findings, architecture diagram
 ```
-<img width="1502" height="801" alt="image" src="https://github.com/user-attachments/assets/5050e0fb-e3c2-4c13-a793-75320facd397" />
+
 
 ![Architecture](docs/architecture-drawio.png)
 
