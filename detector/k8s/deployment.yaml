@@ -18,8 +18,8 @@ spec:
       serviceAccountName: detector
       containers:
         - name: detector
-          image: detector:local   # built locally and loaded via `kind load docker-image`
-          imagePullPolicy: IfNotPresent
+          image: hr2005/k8s-threat-detector:latest
+          imagePullPolicy: Always
           securityContext:
             runAsNonRoot: true
           resources:
