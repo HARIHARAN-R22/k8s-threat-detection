@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: dashboard
-          image: hr2005/k8s-threat-dashboard:latest
+          image: hr2005/k8s-threat-dashboard:v1.1.0
           imagePullPolicy: Always
           securityContext:
             runAsNonRoot: true
